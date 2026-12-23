@@ -80,4 +80,4 @@ class CasualSelfAttention(nn.Module):
 
         output = self.output_projection(output)
 
-        return self.output_projection(output)
+        return output
