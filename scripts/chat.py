@@ -7,7 +7,7 @@ from src.tokenizer import BpeTokenizer
 from src.training.checkpoint import load_checkpoint
 
 
-CHECKPOINT_PATH = "checkpoints/sft_v2/best.pt"
+CHECKPOINT_PATH = "checkpoints/sft_v3/best.pt"
 TOKENIZER_PATH = "data/processed/tokenizer.json"
 
 

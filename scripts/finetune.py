@@ -13,7 +13,7 @@ from src.training.checkpoint import load_checkpoint
 
 
 TOKENIZER_PATH = Path("data/processed/tokenizer.json")
-BASE_CHECKPOINT = Path("checkpoints/sft_v1/best.pt")
+BASE_CHECKPOINT = Path("checkpoints/bpe_v4/best.pt")
 TRAIN_PATH = Path("data/processed/instructions_train.jsonl")
 VALIDATION_PATH = Path("data/processed/instructions_validation.jsonl")
 
@@ -79,7 +79,7 @@ def main() -> None:
         gradient_clip=1.0,
         validation_interval=1,
         log_interval=100,
-        checkpoint_dir="checkpoints/sft_v2",
+        checkpoint_dir="checkpoints/sft_v3",
     )
 
     train_loader = DataLoader(
@@ -111,7 +111,7 @@ def main() -> None:
     print("\nInitializing Nyx...")
     model = Nyx(model_config).to(device)
 
-    print("\nLoading pretrained v3 checkpoint...")
+    print("\nLoading pretrained bpe_v4 checkpoint...")
 
     checkpoint = load_checkpoint(
         BASE_CHECKPOINT,
@@ -131,7 +131,7 @@ def main() -> None:
     trainer.fit()
 
     print("\nInstruction tuning complete.")
-    print("Checkpoint directory: checkpoints/sft_v1")
+    print("Checkpoint directory: checkpoints/sft_v3")
 
 
 if __name__ == "__main__":
