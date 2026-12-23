@@ -35,11 +35,13 @@ def encode_corpus(text: str, tokenizer: BpeTokenizer) -> list[int]:
 
 
 def main() -> None:
-    random.seed(42)
-    torch.manual_seed(42)
+    training_config_seed = 42
+
+    random.seed(training_config_seed)
+    torch.manual_seed(training_config_seed)
 
     if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(42)
+        torch.cuda.manual_seed_all(training_config_seed)
 
     print("=" * 50)
     print("             NYX BPE TRAINING")
@@ -98,15 +100,21 @@ def main() -> None:
 
     sequence_length = 256
 
+
     training_config = TrainingConfig(
         batch_size=16,
-        epochs=10,
+        epochs=15,
         learning_rate=3e-4,
+        min_learning_rate=1e-5,
         weight_decay=0.01,
+        scheduler_factor=0.5,
+        scheduler_patience=2,
         gradient_clip=1.0,
+        validation_interval=1,
         log_interval=100,
-        checkpoint_dir="checkpoints/bpe_v2",
+        checkpoint_dir="checkpoints/bpe_v3",
     )
+
 
     train_loader = DataLoader(
         train_dataset,

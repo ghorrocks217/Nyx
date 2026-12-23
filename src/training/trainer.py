@@ -1,3 +1,5 @@
+
+import json
 from pathlib import Path
 
 import torch
@@ -33,15 +35,12 @@ class Trainer:
             weight_decay=config.weight_decay,
         )
 
-        total_steps = max(
-            1,
-            config.epochs * len(train_loader),
-        )
-
-        self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        self.scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
             self.optimizer,
-            T_max=total_steps,
-            eta_min=config.learning_rate * 0.1,
+            mode="min",
+            factor=config.scheduler_factor,
+            patience=config.scheduler_patience,
+            min_lr=config.min_learning_rate,
         )
 
         self.criterion = nn.CrossEntropyLoss()
@@ -51,6 +50,10 @@ class Trainer:
 
         self.checkpoint_dir = Path(config.checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+        self.history_path = self.checkpoint_dir / "history.json"
+
+        self.history: list[dict[str, float | int | None]] = []
 
         print(f"Training device: {self.device}")
 
@@ -64,12 +67,10 @@ class Trainer:
     ) -> torch.Tensor:
         logits = self.model(inputs)
 
-        loss = self.criterion(
+        return self.criterion(
             logits.reshape(-1, logits.size(-1)),
             targets.reshape(-1),
         )
-
-        return loss
 
     def train_epoch(self, epoch: int) -> float:
         self.model.train()
@@ -96,7 +97,6 @@ class Trainer:
             )
 
             self.optimizer.step()
-            self.scheduler.step()
 
             self.global_step += 1
             total_loss += loss.item()
@@ -149,14 +149,28 @@ class Trainer:
             best_validation_loss=self.best_validation_loss,
         )
 
+    def save_history(self) -> None:
+        temporary_path = self.history_path.with_suffix(".tmp")
+
+        temporary_path.write_text(
+            json.dumps(self.history, indent=4),
+            encoding="utf-8",
+        )
+
+        temporary_path.replace(self.history_path)
+
     def fit(self) -> None:
         print("\nStarting Nyx training...")
         print(f"Epochs: {self.config.epochs}")
         print(f"Training batches per epoch: {len(self.train_loader)}")
         print(f"Validation batches: {len(self.validation_loader)}")
+        print(f"Checkpoint directory: {self.checkpoint_dir}")
 
         if len(self.train_loader) == 0:
             raise ValueError("Training loader contains no batches.")
+
+        if len(self.validation_loader) == 0:
+            raise ValueError("Validation loader contains no batches.")
 
         for epoch in range(self.config.epochs):
             print(f"\n{'=' * 50}")
@@ -165,11 +179,14 @@ class Trainer:
 
             training_loss = self.train_epoch(epoch)
 
-            print(f"\nTraining loss: {training_loss:.4f}")
+            validation_loss: float | None = None
 
             if (epoch + 1) % self.config.validation_interval == 0:
                 validation_loss = self.validate()
 
+                self.scheduler.step(validation_loss)
+
+                print(f"\nTraining loss: {training_loss:.4f}")
                 print(f"Validation loss: {validation_loss:.4f}")
 
                 if validation_loss < self.best_validation_loss:
@@ -177,7 +194,26 @@ class Trainer:
                     self.save("best.pt", epoch + 1)
                     print("New best checkpoint saved.")
 
+            else:
+                print(f"\nTraining loss: {training_loss:.4f}")
+
+            learning_rate = self.optimizer.param_groups[0]["lr"]
+
+            self.history.append(
+                {
+                    "epoch": epoch + 1,
+                    "training_loss": training_loss,
+                    "validation_loss": validation_loss,
+                    "learning_rate": learning_rate,
+                }
+            )
+
+            self.save_history()
             self.save("latest.pt", epoch + 1)
+
+            print(f"Learning rate: {learning_rate:.6g}")
+            print(f"Training history saved: {self.history_path}")
 
         print("\nTraining complete.")
         print(f"Best validation loss: {self.best_validation_loss:.4f}")
+        print(f"Total optimization steps: {self.global_step}")

@@ -14,7 +14,7 @@ from src.tokenizer import BpeTokenizer
 from src.training.checkpoint import load_checkpoint
 
 TOKENIZER_PATH = Path("data/processed/tokenizer.json")
-CHECKPOINT_PATH = Path("checkpoints/bpe_v2/best.pt")
+CHECKPOINT_PATH = Path("checkpoints/bpe_v3/best.pt")
 
 TRAIN_PATH = Path("data/raw/tinystories/train_large.txt")
 VALIDATION_PATH = Path("data/raw/tinystories/validation_large.txt")

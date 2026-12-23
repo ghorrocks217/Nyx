@@ -38,9 +38,13 @@ class TextGenerator:
             return ""
 
         context_length = self.model.config.context_length
-        token_ids = self.tokenizer.encode(prompt)
 
-        if not token_ids:
+        token_ids = [
+            self.tokenizer.bos_token_id,
+            *self.tokenizer.encode(prompt),
+        ]
+
+        if len(token_ids) == 1:
             raise ValueError("Prompt produced no tokens.")
 
         tokens = torch.tensor(
@@ -51,15 +55,11 @@ class TextGenerator:
 
         generated_ids: list[int] = []
 
-        eos_token_id = getattr(
-            self.tokenizer,
-            "eos_token_id",
-            None,
-        )
+        eos_token_id = self.tokenizer.eos_token_id
 
         forbidden_ids = [
-            getattr(self.tokenizer, name, None)
-            for name in ("pad_token_id", "bos_token_id")
+            self.tokenizer.pad_token_id,
+            self.tokenizer.bos_token_id,
         ]
 
         for _ in range(max_new_tokens):
@@ -68,10 +68,8 @@ class TextGenerator:
             logits = self.model(context)
             next_token_logits = logits[:, -1, :].clone()
 
-            # Prevent generation of padding and document-start tokens.
             for token_id in forbidden_ids:
-                if token_id is not None:
-                    next_token_logits[:, token_id] = float("-inf")
+                next_token_logits[:, token_id] = float("-inf")
 
             next_token = sample_next_token(
                 next_token_logits,
@@ -81,14 +79,15 @@ class TextGenerator:
             )
 
             next_id = int(next_token.item())
+
+            if next_id == eos_token_id:
+                break
+
             generated_ids.append(next_id)
 
             tokens = torch.cat(
                 (tokens, next_token),
                 dim=1,
             )
-
-            if eos_token_id is not None and next_id == eos_token_id:
-                break
 
         return self.tokenizer.decode(generated_ids)
