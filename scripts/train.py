@@ -96,6 +96,8 @@ def main() -> None:
         stride=sequence_length,
     )
 
+    sequence_length = 256
+
     training_config = TrainingConfig(
         batch_size=16,
         epochs=10,
@@ -103,7 +105,7 @@ def main() -> None:
         weight_decay=0.01,
         gradient_clip=1.0,
         log_interval=100,
-        checkpoint_dir="checkpoints/bpe",
+        checkpoint_dir="checkpoints/bpe_v2",
     )
 
     train_loader = DataLoader(

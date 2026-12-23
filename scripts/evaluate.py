@@ -13,12 +13,11 @@ from src.model import Nyx, NyxConfig
 from src.tokenizer import BpeTokenizer
 from src.training.checkpoint import load_checkpoint
 
-
 TOKENIZER_PATH = Path("data/processed/tokenizer.json")
-CHECKPOINT_PATH = Path("checkpoints/bpe/best.pt")
+CHECKPOINT_PATH = Path("checkpoints/bpe_v2/best.pt")
 
-TRAIN_PATH = Path("data/raw/tinystories/train_small.txt")
-VALIDATION_PATH = Path("data/raw/tinystories/validation_small.txt")
+TRAIN_PATH = Path("data/raw/tinystories/train_large.txt")
+VALIDATION_PATH = Path("data/raw/tinystories/validation_large.txt")
 
 SEQUENCE_LENGTH = 256
 BATCH_SIZE = 16
